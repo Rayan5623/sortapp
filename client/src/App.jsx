@@ -69,7 +69,7 @@ export default function App() {
 
       {tab === 0 && <ImportTab addMany={addMany} onImported={() => setTab(1)} />}
       {tab === 1 && <ListTab films={films} add={add} toggle={toggle} remove={remove} />}
-      {tab === 2 && <RandomTab films={films} />}
+      {tab === 2 && <RandomTab films={films} toggle={toggle} />}
 
       {/* BuyMeACoffee */}
       <div style={{ textAlign: 'center', marginTop: 48, paddingTop: 24, borderTop: '1px solid var(--border)' }}>
