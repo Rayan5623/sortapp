@@ -36,6 +36,7 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
+      - run: npm test
       # avvia il server e verifica che risponda: intercetta errori di import/avvio
       - name: Smoke test
         run: |
