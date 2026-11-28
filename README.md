@@ -20,6 +20,7 @@ Il server è stateless: riceve lo screenshot, lo inoltra a Claude e restituisce 
 ```
 client/   React + Vite: tutta l'app (vedi client/README.md)
 server/   Express: POST /api/extract (screenshot → titoli) e GET /api/health
+          app.js crea l'app, index.js la avvia
 ```
 
 ## Avvio in locale
@@ -61,9 +62,12 @@ cd client
 npm test         # Vitest
 npm run lint
 npm run build
+
+cd ../server
+npm test         # node:test, con un client Anthropic finto (nessuna chiamata reale)
 ```
 
-GitHub Actions (`.github/workflows/ci.yml`) esegue lint, test e build del client e uno smoke test del server (lo avvia e controlla `/api/health`) a ogni pull request e a ogni push su `main`.
+GitHub Actions (`.github/workflows/ci.yml`) esegue lint, test e build del client, i test del server e uno smoke test (lo avvia e controlla `/api/health`) a ogni pull request e a ogni push su `main`.
 
 ## Deploy
 
