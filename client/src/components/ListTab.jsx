@@ -147,7 +147,7 @@ export default function ListTab({ films, add, toggle, remove }) {
           <option value="za">Z → A</option>
         </select>
         <span style={{ marginLeft: 'auto', color: 'var(--muted)', fontSize: 13 }}>
-          {visible.length} {t.list.titles}
+          {t.list.titles(visible.length)}
         </span>
       </div>
 

@@ -69,6 +69,15 @@ describe('RandomTab: Visto!', () => {
   });
 });
 
+describe('RandomTab: pulsanti', () => {
+  it('"Ignora stasera" compare una volta sola', () => {
+    render(<Harness />);
+    spin();
+    expect(screen.getAllByText('👎 Ignora stasera')).toHaveLength(1);
+    expect(screen.getByText('Riprova')).toBeTruthy();
+  });
+});
+
 describe('RandomTab: ignorati stasera', () => {
   it('restano salvati dopo aver cambiato scheda', () => {
     const { unmount } = render(<Harness />);
@@ -79,7 +88,7 @@ describe('RandomTab: ignorati stasera', () => {
     unmount();
 
     render(<Harness />);
-    expect(screen.getByText(/1 titoli ignorati stasera/)).toBeTruthy();
+    expect(screen.getByText(/1 titolo ignorato stasera/)).toBeTruthy();
     for (let i = 0; i < 5; i++) {
       spin();
       expect(picked().id).not.toBe(ignoredFilm.id);
@@ -92,12 +101,18 @@ describe('RandomTab: ignorati stasera', () => {
     fireEvent.click(screen.getByRole('button', { name: '👎 Ignora stasera' }));
     fireEvent.click(screen.getByText('reimposta'));
     expect(localStorage.getItem(IGNORED_KEY)).toBeNull();
-    expect(screen.queryByText(/titoli ignorati stasera/)).toBeNull();
+    expect(screen.queryByText(/ignorat[oi] stasera/)).toBeNull();
   });
 
   it('non conta gli ignorati già visti', () => {
     localStorage.setItem(IGNORED_KEY, JSON.stringify({ ids: [1, 2], expires: Date.now() + 3600000 }));
     render(<Harness initial={[FILMS[0], { ...FILMS[1], watched: true }]} />);
-    expect(screen.getByText(/1 titoli ignorati stasera/)).toBeTruthy();
+    expect(screen.getByText(/1 titolo ignorato stasera/)).toBeTruthy();
+  });
+
+  it('con più ignorati usa il plurale', () => {
+    localStorage.setItem(IGNORED_KEY, JSON.stringify({ ids: [1, 2], expires: Date.now() + 3600000 }));
+    render(<Harness initial={[...FILMS, { id: 3, title: 'Altro', genre: '', type: 'film', watched: false }]} />);
+    expect(screen.getByText(/2 titoli ignorati stasera/)).toBeTruthy();
   });
 });

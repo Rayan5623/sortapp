@@ -61,7 +61,7 @@ export default function ImportTab({ addMany, onImported }) {
     const rows = parseFilmsCSV(await f.text());
     if (!rows.length) return alert(t.errors.ERR_CSV_EMPTY);
     const added = addMany(rows);
-    alert(`${added} ${t.import.csvImported}`);
+    alert(t.import.csvImported(added));
     onImported();
   };
 
@@ -109,7 +109,7 @@ export default function ImportTab({ addMany, onImported }) {
         {results.length > 0 && (
           <div style={{ marginTop: 16 }}>
             <p style={{ color: 'var(--muted)', marginBottom: 8, fontSize: 13 }}>
-              {results.length} {t.import.found}
+              {t.import.found(results.length)}
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
               {results.map((film, i) => (
@@ -127,7 +127,7 @@ export default function ImportTab({ addMany, onImported }) {
               ))}
             </div>
             <button onClick={handleImport} style={{ width: '100%' }}>
-              ➕ {t.import.importBtn} {selected.length} {t.import.importBtn2}
+              {t.import.importBtn(selected.length)}
             </button>
           </div>
         )}
