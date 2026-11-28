@@ -69,6 +69,60 @@ describe('RandomTab: Visto!', () => {
   });
 });
 
+const GENRE_FILMS = [
+  { id: 1, title: 'Scream', genre: 'Horror, Thriller', type: 'film', watched: false },
+  { id: 2, title: 'Hereditary', genre: 'horror', type: 'film', watched: false },
+  { id: 3, title: 'Stranger Things', genre: 'Horror, Fantascienza', type: 'serie', watched: false },
+  { id: 4, title: 'Paddington', genre: 'Commedia', type: 'film', watched: false },
+  { id: 5, title: 'Senza genere', genre: '', type: 'film', watched: false },
+];
+
+const genreSelect = () => screen.getByRole('combobox', { name: 'Genere' });
+const typeSelect = () => screen.getByRole('combobox', { name: 'Tipo' });
+const options = () => [...genreSelect().options].map(o => o.textContent);
+const pickedFrom = (films) => films.find(f => screen.queryByText(new RegExp(`${f.title}$`)));
+
+describe('RandomTab: filtro per genere', () => {
+  it('elenca i generi dei titoli da vedere con il conteggio', () => {
+    render(<Harness initial={GENRE_FILMS} />);
+    expect(options()).toEqual([
+      '🎭 Tutti i generi', 'Commedia (1)', 'Fantascienza (1)', 'Horror (3)', 'Thriller (1)',
+    ]);
+  });
+
+  it('pesca solo titoli del genere scelto', () => {
+    render(<Harness initial={GENRE_FILMS} />);
+    fireEvent.change(genreSelect(), { target: { value: 'horror' } });
+    for (let i = 0; i < 10; i++) {
+      spin();
+      expect([1, 2, 3]).toContain(pickedFrom(GENRE_FILMS).id);
+    }
+  });
+
+  it('si combina con il filtro film/serie, anche nei conteggi', () => {
+    render(<Harness initial={GENRE_FILMS} />);
+    fireEvent.change(typeSelect(), { target: { value: 'serie' } });
+    expect(options()).toEqual(['🎭 Tutti i generi', 'Fantascienza (1)', 'Horror (1)']);
+    fireEvent.change(genreSelect(), { target: { value: 'horror' } });
+    spin();
+    expect(pickedFrom(GENRE_FILMS).id).toBe(3);
+  });
+
+  it('torna a "tutti i generi" quando il genere scelto si svuota', () => {
+    render(<Harness initial={GENRE_FILMS} />);
+    fireEvent.change(genreSelect(), { target: { value: 'commedia' } });
+    spin();
+    expect(pickedFrom(GENRE_FILMS).id).toBe(4);
+    fireEvent.click(screen.getByText('✅ Visto!'));
+    expect(genreSelect().value).toBe('');
+    expect(options()).not.toContain('Commedia (1)');
+    // si pesca di nuovo tra tutti i generi, non da un genere ormai vuoto
+    expect(screen.getByRole('button', { name: '🎲 Scegli per me' }).disabled).toBe(false);
+    spin();
+    expect([1, 2, 3, 5]).toContain(pickedFrom(GENRE_FILMS).id);
+  });
+});
+
 describe('RandomTab: pulsanti', () => {
   it('"Ignora stasera" compare una volta sola', () => {
     render(<Harness />);

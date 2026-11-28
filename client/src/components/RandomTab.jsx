@@ -1,10 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLang } from '../LangContext';
 import { loadIgnored, saveIgnored } from '../ignored';
+import { listGenres, hasGenre } from '../genres';
 
 export default function RandomTab({ films, toggle }) {
   const { t } = useLang();
   const [typeFilter, setTypeFilter] = useState('all');
+  // chiave del genere scelto ('' = tutti i generi)
+  const [genreFilter, setGenreFilter] = useState('');
   const [pick, setPick] = useState(null);
   const [rolling, setRolling] = useState(false);
   // salvati fino alla mattina dopo: non si perdono cambiando scheda o ricaricando
@@ -16,12 +19,20 @@ export default function RandomTab({ films, toggle }) {
   // pulizia dell'interval se il componente viene smontato durante il "roll"
   useEffect(() => () => clearInterval(intervalRef.current), []);
 
-  const pool = films.filter(f => {
+  // titoli che possono uscire prima di applicare il genere
+  const candidates = films.filter(f => {
     if (f.watched) return false;
     if (ignored.includes(f.id)) return false;
     if (typeFilter !== 'all' && f.type !== typeFilter) return false;
     return true;
   });
+
+  // il menu mostra solo i generi dei titoli che possono davvero uscire; se il genere
+  // scelto non ha più titoli (es. l'ultimo è stato visto) si torna a "tutti i generi"
+  const genres = listGenres(candidates);
+  const activeGenre = genres.some(g => g.key === genreFilter) ? genreFilter : '';
+
+  const pool = activeGenre ? candidates.filter(f => hasGenre(f, activeGenre)) : candidates;
 
   // contano solo gli ignorati ancora in lista e da vedere
   const ignoredCount = films.filter(f => !f.watched && ignored.includes(f.id)).length;
@@ -75,14 +86,22 @@ export default function RandomTab({ films, toggle }) {
   return (
     <div style={{ textAlign: 'center', padding: '16px 0' }}>
 
-      {/* Filtro tipo */}
-      <div style={{ marginBottom: 16 }}>
-        <select value={typeFilter}
+      {/* Filtri tipo e genere, affiancati */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+        <select value={typeFilter} aria-label={t.random.typeLabel}
           onChange={e => { setTypeFilter(e.target.value); setPick(null); }}
-          style={{ width: '100%' }}>
+          style={{ flex: 1, minWidth: 0 }}>
           <option value="all">{t.random.allTypes}</option>
           <option value="film">{t.random.onlyFilms}</option>
           <option value="serie">{t.random.onlySeries}</option>
+        </select>
+        <select value={activeGenre} aria-label={t.random.genreLabel}
+          onChange={e => { setGenreFilter(e.target.value); setPick(null); }}
+          style={{ flex: 1, minWidth: 0 }}>
+          <option value="">{t.random.allGenres}</option>
+          {genres.map(g => (
+            <option key={g.key} value={g.key}>{g.label} ({g.count})</option>
+          ))}
         </select>
       </div>
 
