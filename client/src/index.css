@@ -38,7 +38,10 @@ button {
   font-weight: 500;
   transition: opacity 0.15s, transform 0.1s;
 }
-button:hover { opacity: 0.85; }
+/* solo con un puntatore vero: sui telefoni l'hover resta "attaccato" dopo il tocco */
+@media (hover: hover) {
+  button:hover { opacity: 0.85; }
+}
 button:active { transform: scale(0.97); }
 button:disabled { opacity: 0.4; cursor: not-allowed; }
 button.danger { background: var(--danger); }
@@ -73,4 +76,24 @@ select option { background: var(--surface2); }
   --muted: #6666aa;
   --danger: #e05555;
   --success: #2ea86e;
+}
+/* Pulsanti della scheda Scegli: su una riga, su telefono "Scegli per me"
+   occupa tutta la riga e Visto/Ignora stanno affiancati sotto */
+.pick-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.pick-actions > button {
+  font-size: 16px;
+  padding: 14px 20px;
+}
+
+.pick-actions > .spin { padding: 14px 36px; }
+
+@media (max-width: 560px) {
+  .pick-actions > .spin { flex: 1 0 100%; }
+  .pick-actions > button:not(.spin) { flex: 1 1 0; padding: 14px 8px; }
 }

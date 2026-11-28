@@ -88,7 +88,7 @@ export default function RandomTab({ films, toggle }) {
 
       {ignoredCount > 0 && (
         <div style={{ marginBottom: 16, fontSize: 13, color: 'var(--muted)' }}>
-          {ignoredCount} {t.random.ignored}{' '}
+          {t.random.ignored(ignoredCount)}{' '}
           <span onClick={reset} style={{ color: 'var(--accent)', cursor: 'pointer' }}>
             {t.random.reset}
           </span>
@@ -134,21 +134,20 @@ export default function RandomTab({ films, toggle }) {
         )}
       </div>
 
-      <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
-        <button onClick={spin} disabled={!pool.length || rolling}
-          style={{ fontSize: 16, padding: '14px 36px',
-            background: 'linear-gradient(90deg, #7c6af7, #f76ab4)' }}>
+      {/* su telefono: "Scegli per me" a tutta larghezza, sotto Visto e Ignora affiancati (vedi index.css) */}
+      <div className="pick-actions">
+        <button onClick={spin} disabled={!pool.length || rolling} className="spin"
+          style={{ background: 'linear-gradient(90deg, #7c6af7, #f76ab4)' }}>
           {t.random.spin}
         </button>
 
         {pick && !rolling && (
           <>
             <button onClick={markWatched}
-              style={{ fontSize: 16, padding: '14px 20px', background: 'var(--success)', color: '#0f0f13' }}>
+              style={{ background: 'var(--success)', color: '#0f0f13' }}>
               {t.random.watched}
             </button>
-            <button onClick={ignore} className="ghost"
-              style={{ fontSize: 16, padding: '14px 20px' }}>
+            <button onClick={ignore} className="ghost">
               {t.random.ignore}
             </button>
           </>
@@ -172,10 +171,6 @@ export default function RandomTab({ films, toggle }) {
           {t.random.notConvinced}{' '}
           <span onClick={spin} style={{ color: 'var(--accent)', cursor: 'pointer' }}>
             {t.random.retry}
-          </span>
-          {' · '}
-          <span onClick={ignore} style={{ color: 'var(--muted)', cursor: 'pointer' }}>
-            {t.random.ignore}
           </span>
         </p>
       )}
