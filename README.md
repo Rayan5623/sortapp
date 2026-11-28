@@ -8,6 +8,7 @@ SortApp ti aiuta a decidere cosa guardare stasera. Importi la tua watchlist (da 
 - **Lista**: aggiungi titoli a mano, segna quelli visti, filtra, cerca ed esporta in CSV.
 - **Scegli**: estrazione casuale tra i titoli da vedere, con filtro film/serie e "ignora stasera".
 - Interfaccia in italiano e inglese, tema chiaro e scuro.
+- **Installabile** (PWA): si aggiunge alla schermata Home del telefono e funziona anche offline; solo l'import da screenshot richiede la rete.
 
 ## Dove stanno i dati
 

@@ -19,6 +19,9 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('theme', darkMode ? 'dark' : 'light');
     document.body.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+    // colore della barra di sistema quando l'app è installata (PWA): segue lo sfondo
+    document.querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', darkMode ? '#0f0f13' : '#f5f5f8');
   }, [darkMode]);
 
   const unwatched = films.filter(f => !f.watched).length;

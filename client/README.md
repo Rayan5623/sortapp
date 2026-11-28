@@ -7,6 +7,8 @@ Frontend React + Vite di SortApp: importa la watchlist (screenshot TvTime via AI
 - **La lista vive solo nel browser** (`localStorage`, chiave `sortapp.films`; la vecchia chiave `randomtime.films` viene migrata automaticamente al primo avvio): nessun account, nessun database. Svuotare i dati del sito cancella la lista.
 - Il **server** (`../server`) è stateless e serve solo a `POST /api/extract`: inoltra lo screenshot a Claude e restituisce i titoli estratti. Gli errori arrivano come codici (`{ "error": "ERR_..." }`) tradotti in `src/i18n.js` → `errors`.
 - L'import CSV è elaborato interamente nel browser.
+- **PWA** (`vite-plugin-pwa`, configurata in `vite.config.js`): manifest e service worker vengono generati da `npm run build`. Il service worker mette in cache i file dell'app, quindi lista e scelta funzionano offline; le chiamate a `/api` passano sempre dalla rete. Gli aggiornamenti si attivano da soli (`registerType: 'autoUpdate'`). In `npm run dev` il service worker non è attivo: per provarlo usa `npm run build && npm run preview`.
+- Icone in `public/` (`icon.svg`, `favicon.ico`, `apple-touch-icon.png`, `pwa-*.png`, `maskable-512x512.png`).
 
 ## Sviluppo
 
