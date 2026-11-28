@@ -61,6 +61,9 @@ export const translations = {
       resetAll: '🔄 Reimposta tutto',
       notConvinced: 'Non ti convince?',
       retry: 'Riprova',
+      watched: '✅ Visto!',
+      markedWatched: 'segnato come visto. Buona visione! 🍿',
+      undo: 'Annulla',
     },
     coffee: 'Ti è utile? Offrimi un caffè ☕',
     errors: {
@@ -142,6 +145,9 @@ export const translations = {
       resetAll: '🔄 Reset all',
       notConvinced: 'Not convinced?',
       retry: 'Try again',
+      watched: '✅ Watched!',
+      markedWatched: 'marked as watched. Enjoy! 🍿',
+      undo: 'Undo',
     },
     coffee: 'Is it useful? Buy me a coffee ☕',
     errors: {

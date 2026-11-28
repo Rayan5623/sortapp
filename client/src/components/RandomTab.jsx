@@ -1,12 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLang } from '../LangContext';
+import { loadIgnored, saveIgnored } from '../ignored';
 
-export default function RandomTab({ films }) {
+export default function RandomTab({ films, toggle }) {
   const { t } = useLang();
   const [typeFilter, setTypeFilter] = useState('all');
   const [pick, setPick] = useState(null);
   const [rolling, setRolling] = useState(false);
-  const [ignored, setIgnored] = useState([]);
+  // salvati fino alla mattina dopo: non si perdono cambiando scheda o ricaricando
+  const [ignored, setIgnored] = useState(loadIgnored);
+  // ultimo titolo segnato come visto da qui, per poter annullare
+  const [justWatched, setJustWatched] = useState(null);
   const intervalRef = useRef(null);
 
   // pulizia dell'interval se il componente viene smontato durante il "roll"
@@ -19,9 +23,18 @@ export default function RandomTab({ films }) {
     return true;
   });
 
+  // contano solo gli ignorati ancora in lista e da vedere
+  const ignoredCount = films.filter(f => !f.watched && ignored.includes(f.id)).length;
+
+  const updateIgnored = (ids) => {
+    setIgnored(ids);
+    saveIgnored(ids);
+  };
+
   const spin = () => {
     if (!pool.length) return;
     clearInterval(intervalRef.current);
+    setJustWatched(null);
     setRolling(true);
     let count = 0;
     intervalRef.current = setInterval(() => {
@@ -36,13 +49,27 @@ export default function RandomTab({ films }) {
 
   const ignore = () => {
     if (!pick) return;
-    setIgnored(prev => [...prev, pick.id]);
+    updateIgnored([...ignored, pick.id]);
     setPick(null);
   };
 
   const reset = () => {
-    setIgnored([]);
+    updateIgnored([]);
     setPick(null);
+  };
+
+  const markWatched = () => {
+    if (!pick) return;
+    toggle(pick.id);
+    setJustWatched(pick);
+    setPick(null);
+  };
+
+  const undoWatched = () => {
+    if (!justWatched) return;
+    toggle(justWatched.id);
+    setPick(justWatched);
+    setJustWatched(null);
   };
 
   return (
@@ -59,9 +86,9 @@ export default function RandomTab({ films }) {
         </select>
       </div>
 
-      {ignored.length > 0 && (
+      {ignoredCount > 0 && (
         <div style={{ marginBottom: 16, fontSize: 13, color: 'var(--muted)' }}>
-          {ignored.length} {t.random.ignored}{' '}
+          {ignoredCount} {t.random.ignored}{' '}
           <span onClick={reset} style={{ color: 'var(--accent)', cursor: 'pointer' }}>
             {t.random.reset}
           </span>
@@ -91,9 +118,18 @@ export default function RandomTab({ films }) {
               <div style={{ color: 'var(--muted)', marginTop: 8, fontSize: 13 }}>{pick.genre}</div>
             )}
           </>
+        ) : justWatched ? (
+          <p style={{ color: 'var(--muted)' }}>
+            ✅ <strong style={{ color: 'var(--text)' }}>{justWatched.title}</strong> {t.random.markedWatched}{' '}
+            <span role="button" tabIndex={0} onClick={undoWatched}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') undoWatched(); }}
+              style={{ color: 'var(--accent)', cursor: 'pointer' }}>
+              {t.random.undo}
+            </span>
+          </p>
         ) : (
           <p style={{ color: 'var(--muted)' }}>
-            {pool.length === 0 && ignored.length > 0 ? t.random.ignoredAll : t.random.press}
+            {pool.length === 0 && ignoredCount > 0 ? t.random.ignoredAll : t.random.press}
           </p>
         )}
       </div>
@@ -106,20 +142,26 @@ export default function RandomTab({ films }) {
         </button>
 
         {pick && !rolling && (
-          <button onClick={ignore} className="ghost"
-            style={{ fontSize: 16, padding: '14px 20px' }}>
-            {t.random.ignore}
-          </button>
+          <>
+            <button onClick={markWatched}
+              style={{ fontSize: 16, padding: '14px 20px', background: 'var(--success)', color: '#0f0f13' }}>
+              {t.random.watched}
+            </button>
+            <button onClick={ignore} className="ghost"
+              style={{ fontSize: 16, padding: '14px 20px' }}>
+              {t.random.ignore}
+            </button>
+          </>
         )}
       </div>
 
-      {!pool.length && ignored.length === 0 && (
+      {!pool.length && ignoredCount === 0 && !justWatched && (
         <p style={{ color: 'var(--muted)', marginTop: 12, fontSize: 13 }}>
           {t.random.empty}
         </p>
       )}
 
-      {pool.length === 0 && ignored.length > 0 && (
+      {pool.length === 0 && ignoredCount > 0 && (
         <button onClick={reset} className="ghost" style={{ marginTop: 16 }}>
           {t.random.resetAll}
         </button>
