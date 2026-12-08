@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { LangProvider } from '../LangContext';
 import RandomTab from './RandomTab';
 import { IGNORED_KEY } from '../ignored';
+import { CHOSEN_KEY } from '../chosen';
 
 const FILMS = [
   { id: 1, title: 'Dune', genre: 'Fantascienza', type: 'film', watched: false },
@@ -30,6 +31,12 @@ function spin() {
   act(() => { vi.advanceTimersByTime(2000); });
 }
 
+// "Scelgo questo" e poi ✓ alla domanda "L'hai visto?"
+function chooseAndWatch() {
+  fireEvent.click(screen.getByText('✅ Scelgo questo'));
+  fireEvent.click(screen.getByRole('button', { name: 'Sì, visto' }));
+}
+
 const picked = () => FILMS.find(f => screen.queryByText(new RegExp(`${f.title}$`)));
 
 beforeEach(() => {
@@ -43,26 +50,74 @@ afterEach(() => {
 });
 
 describe('RandomTab: Scelgo questo', () => {
-  it('segna il titolo estratto come visto e permette di annullare', () => {
+  it('chiede "L\'hai visto?" prima di segnare il titolo come visto', () => {
     render(<Harness initial={[FILMS[0]]} />);
     spin();
     fireEvent.click(screen.getByText('✅ Scelgo questo'));
 
+    // non è ancora visto: prima la domanda
+    expect(screen.getByTestId('watched').dataset.ids).toBe('');
+    expect(screen.getByText('Dune').parentElement.textContent).toBe('🍿 Dune: buona visione!');
+    expect(screen.getByText("L'hai visto?")).toBeTruthy();
+    // finché non si risponde non si può estrarre un altro titolo
+    expect(screen.getByRole('button', { name: '🎲 Scegli per me' }).disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sì, visto' }));
     expect(screen.getByTestId('watched').dataset.ids).toBe('1');
     // una sola spunta, alla fine: niente "✅" davanti al titolo
     expect(screen.getByText('Dune').parentElement.textContent).toBe('Dune segnato come visto ✅ Annulla');
+    expect(localStorage.getItem(CHOSEN_KEY)).toBeNull();
+  });
 
+  it('"Annulla" lo rimette da vedere e ripropone la domanda', () => {
+    render(<Harness initial={[FILMS[0]]} />);
+    spin();
+    chooseAndWatch();
     fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
     expect(screen.getByTestId('watched').dataset.ids).toBe('');
-    // il titolo torna come scelta corrente
-    expect(screen.getByText('✅ Scelgo questo')).toBeTruthy();
+    expect(screen.getByText("L'hai visto?")).toBeTruthy();
+  });
+
+  it('✗ lascia il titolo da vedere e torna all\'inizio', () => {
+    render(<Harness initial={[FILMS[0]]} />);
+    spin();
+    fireEvent.click(screen.getByText('✅ Scelgo questo'));
+    fireEvent.click(screen.getByRole('button', { name: 'No, non ancora' }));
+    expect(screen.getByTestId('watched').dataset.ids).toBe('');
+    expect(screen.queryByText("L'hai visto?")).toBeNull();
+    expect(screen.getByText('Premi il pulsante per scegliere!')).toBeTruthy();
+    expect(localStorage.getItem(CHOSEN_KEY)).toBeNull();
+    // può uscire di nuovo
+    spin();
+    expect(picked().id).toBe(1);
+  });
+
+  it('la domanda resta dopo aver chiuso e riaperto l\'app', () => {
+    render(<Harness initial={[FILMS[0]]} />);
+    spin();
+    fireEvent.click(screen.getByText('✅ Scelgo questo'));
+    cleanup();
+    render(<Harness initial={[FILMS[0]]} />);
+    expect(screen.getByText("L'hai visto?")).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Sì, visto' }));
+    expect(screen.getByTestId('watched').dataset.ids).toBe('1');
+  });
+
+  it('niente domanda se il titolo scelto è stato eliminato o segnato come visto dalla lista', () => {
+    localStorage.setItem(CHOSEN_KEY, '1');
+    render(<Harness initial={[{ ...FILMS[0], watched: true }, FILMS[1]]} />);
+    expect(screen.queryByText("L'hai visto?")).toBeNull();
+    expect(screen.getByRole('button', { name: '🎲 Scegli per me' }).disabled).toBe(false);
+    cleanup();
+    render(<Harness initial={[FILMS[1]]} />);
+    expect(screen.queryByText("L'hai visto?")).toBeNull();
   });
 
   it('il titolo visto non viene più estratto', () => {
     render(<Harness />);
     spin();
     const first = picked();
-    fireEvent.click(screen.getByText('✅ Scelgo questo'));
+    chooseAndWatch();
     for (let i = 0; i < 5; i++) {
       spin();
       expect(picked().id).not.toBe(first.id);
@@ -114,7 +169,7 @@ describe('RandomTab: filtro per genere', () => {
     fireEvent.change(genreSelect(), { target: { value: 'commedia' } });
     spin();
     expect(pickedFrom(GENRE_FILMS).id).toBe(4);
-    fireEvent.click(screen.getByText('✅ Scelgo questo'));
+    chooseAndWatch();
     expect(genreSelect().value).toBe('');
     expect(options()).not.toContain('Commedia (1)');
     // si pesca di nuovo tra tutti i generi, non da un genere ormai vuoto
@@ -199,7 +254,7 @@ describe('RandomTab: estrazione', () => {
     expect(screen.getByRole('button', { name: 'reimposta' }).tagName).toBe('BUTTON');
     rerender(renderTab(films));
     spin();
-    fireEvent.click(screen.getByText('✅ Scelgo questo'));
+    chooseAndWatch();
     expect(screen.getByRole('button', { name: 'Annulla' }).tagName).toBe('BUTTON');
   });
 });
