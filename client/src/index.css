@@ -50,6 +50,16 @@ button.ghost {
   border: 1px solid var(--border);
   color: var(--text);
 }
+/* pulsante che sembra un link dentro il testo: raggiungibile da tastiera, a differenza di uno span */
+button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--accent);
+}
+button.link:active { transform: none; }
+button.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 
 input, select {
   background: var(--surface2);

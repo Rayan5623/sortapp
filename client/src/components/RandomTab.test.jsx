@@ -51,7 +51,7 @@ describe('RandomTab: Visto!', () => {
     expect(screen.getByTestId('watched').dataset.ids).toBe('1');
     expect(screen.getByText(/segnato come visto/)).toBeTruthy();
 
-    fireEvent.click(screen.getByText('Annulla'));
+    fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
     expect(screen.getByTestId('watched').dataset.ids).toBe('');
     // il titolo torna come scelta corrente
     expect(screen.getByText('✅ Visto!')).toBeTruthy();
@@ -153,7 +153,7 @@ describe('RandomTab: ignorati stasera', () => {
     render(<Harness />);
     spin();
     fireEvent.click(screen.getByRole('button', { name: '👎 Ignora stasera' }));
-    fireEvent.click(screen.getByText('reimposta'));
+    fireEvent.click(screen.getByRole('button', { name: 'reimposta' }));
     expect(localStorage.getItem(IGNORED_KEY)).toBeNull();
     expect(screen.queryByText(/ignorat[oi] stasera/)).toBeNull();
   });
@@ -168,5 +168,37 @@ describe('RandomTab: ignorati stasera', () => {
     localStorage.setItem(IGNORED_KEY, JSON.stringify({ ids: [1, 2], expires: Date.now() + 3600000 }));
     render(<Harness initial={[...FILMS, { id: 3, title: 'Altro', genre: '', type: 'film', watched: false }]} />);
     expect(screen.getByText(/2 titoli ignorati stasera/)).toBeTruthy();
+  });
+});
+
+describe('RandomTab: estrazione', () => {
+  const renderTab = (films) => (
+    <LangProvider><RandomTab films={films} toggle={() => {}} /></LangProvider>
+  );
+
+  it('se un titolo diventa visto durante l\'animazione, non viene estratto', () => {
+    // Math.random() = 0 → sempre il primo titolo disponibile
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    const { rerender } = render(renderTab(FILMS));
+    fireEvent.click(screen.getByText('🎲 Scegli per me'));
+    act(() => { vi.advanceTimersByTime(400); });
+    // es. Dune segnato come visto da un'altra scheda mentre i titoli scorrono
+    rerender(renderTab(FILMS.map(f => (f.id === 1 ? { ...f, watched: true } : f))));
+    act(() => { vi.advanceTimersByTime(2000); });
+    expect(picked()?.title).toBe('Dark');
+    random.mockRestore();
+  });
+
+  it('"reimposta", "Annulla" e "Riprova" sono pulsanti veri, usabili da tastiera', () => {
+    const films = [...FILMS, { id: 3, title: 'Alien', genre: '', type: 'film', watched: false }];
+    const { rerender } = render(renderTab(films));
+    spin();
+    expect(screen.getByRole('button', { name: 'Riprova' }).tagName).toBe('BUTTON');
+    fireEvent.click(screen.getByRole('button', { name: '👎 Ignora stasera' }));
+    expect(screen.getByRole('button', { name: 'reimposta' }).tagName).toBe('BUTTON');
+    rerender(renderTab(films));
+    spin();
+    fireEvent.click(screen.getByText('✅ Visto!'));
+    expect(screen.getByRole('button', { name: 'Annulla' }).tagName).toBe('BUTTON');
   });
 });
