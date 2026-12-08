@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLang } from '../LangContext';
 import { loadIgnored, saveIgnored } from '../ignored';
+import { loadChosen, saveChosen } from '../chosen';
 import { listGenres, hasGenre } from '../genres';
 
 export default function RandomTab({ films, toggle }) {
@@ -12,6 +13,8 @@ export default function RandomTab({ films, toggle }) {
   const [rolling, setRolling] = useState(false);
   // salvati fino alla mattina dopo: non si perdono cambiando scheda o ricaricando
   const [ignored, setIgnored] = useState(loadIgnored);
+  // id del titolo scelto con "Scelgo questo", in attesa di "L'hai visto?" (salvato nel browser)
+  const [chosenId, setChosenId] = useState(loadChosen);
   // ultimo titolo segnato come visto da qui, per poter annullare
   const [justWatched, setJustWatched] = useState(null);
   const intervalRef = useRef(null);
@@ -35,6 +38,10 @@ export default function RandomTab({ films, toggle }) {
   const genres = listGenres(candidates);
   const activeGenre = genres.some(g => g.key === genreFilter) ? genreFilter : '';
 
+  // la domanda resta solo se il titolo è ancora in lista e da vedere
+  // (potrebbe essere stato eliminato o segnato come visto dalla lista)
+  const chosen = films.find(f => f.id === chosenId && !f.watched) ?? null;
+
   const pool = activeGenre ? candidates.filter(f => hasGenre(f, activeGenre)) : candidates;
 
   useEffect(() => { poolRef.current = pool; });
@@ -47,8 +54,13 @@ export default function RandomTab({ films, toggle }) {
     saveIgnored(ids);
   };
 
+  const updateChosen = (id) => {
+    setChosenId(id);
+    saveChosen(id);
+  };
+
   const spin = () => {
-    if (!pool.length) return;
+    if (!pool.length || chosen) return;
     clearInterval(intervalRef.current);
     setJustWatched(null);
     setRolling(true);
@@ -80,17 +92,30 @@ export default function RandomTab({ films, toggle }) {
     setPick(null);
   };
 
-  const markWatched = () => {
+  // "Scelgo questo": non è ancora visto, prima si chiede "L'hai visto?"
+  const choose = () => {
     if (!pick) return;
-    toggle(pick.id);
-    setJustWatched(pick);
+    updateChosen(pick.id);
+    setJustWatched(null);
     setPick(null);
   };
 
+  // ✓: ora sì, è visto
+  const confirmWatched = () => {
+    if (!chosen) return;
+    toggle(chosen.id);
+    setJustWatched(chosen);
+    updateChosen(null);
+  };
+
+  // ✗: resta da vedere, si torna all'inizio
+  const notWatched = () => updateChosen(null);
+
+  // "Annulla" dopo ✓: torna da vedere e si ripresenta la domanda
   const undoWatched = () => {
     if (!justWatched) return;
     toggle(justWatched.id);
-    setPick(justWatched);
+    updateChosen(justWatched.id);
     setJustWatched(null);
   };
 
@@ -130,10 +155,28 @@ export default function RandomTab({ films, toggle }) {
         alignItems: 'center', justifyContent: 'center',
         background: 'var(--surface)', borderRadius: 16,
         padding: 32, marginBottom: 24,
-        border: pick && !rolling ? '1px solid var(--accent)' : '1px solid var(--border)',
+        border: (pick && !rolling) || chosen ? '1px solid var(--accent)' : '1px solid var(--border)',
         transition: 'border-color 0.3s'
       }}>
-        {pick ? (
+        {chosen ? (
+          <>
+            <p style={{ color: 'var(--muted)' }}>
+              🍿 <strong style={{ color: 'var(--text)' }}>{chosen.title}</strong>: {t.random.enjoy}
+            </p>
+            <p style={{ marginTop: 16, fontWeight: 600 }}>{t.random.seenIt}</p>
+            <div style={{ display: 'flex', gap: 12, marginTop: 12 }}>
+              <button type="button" onClick={confirmWatched} aria-label={t.random.yesWatched}
+                title={t.random.yesWatched}
+                style={{ background: 'var(--success)', color: '#0f0f13', minWidth: 64, fontSize: 18 }}>
+                ✓
+              </button>
+              <button type="button" onClick={notWatched} aria-label={t.random.notYet}
+                title={t.random.notYet} className="ghost" style={{ minWidth: 64, fontSize: 18 }}>
+                ✗
+              </button>
+            </div>
+          </>
+        ) : pick ? (
           <>
             <div style={{
               fontSize: 28, fontWeight: 700,
@@ -164,16 +207,16 @@ export default function RandomTab({ films, toggle }) {
 
       {/* su telefono: "Scegli per me" a tutta larghezza, sotto Visto e Ignora affiancati (vedi index.css) */}
       <div className="pick-actions">
-        <button onClick={spin} disabled={!pool.length || rolling} className="spin"
+        <button onClick={spin} disabled={!pool.length || rolling || Boolean(chosen)} className="spin"
           style={{ background: 'linear-gradient(90deg, #7c6af7, #f76ab4)' }}>
           {t.random.spin}
         </button>
 
         {pick && !rolling && (
           <>
-            <button onClick={markWatched}
+            <button onClick={choose}
               style={{ background: 'var(--success)', color: '#0f0f13' }}>
-              {t.random.watched}
+              {t.random.choose}
             </button>
             <button onClick={ignore} className="ghost">
               {t.random.ignore}
@@ -182,7 +225,7 @@ export default function RandomTab({ films, toggle }) {
         )}
       </div>
 
-      {!pool.length && ignoredCount === 0 && !justWatched && (
+      {!pool.length && ignoredCount === 0 && !justWatched && !chosen && (
         <p style={{ color: 'var(--muted)', marginTop: 12, fontSize: 13 }}>
           {t.random.empty}
         </p>
