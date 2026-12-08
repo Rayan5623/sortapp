@@ -15,6 +15,9 @@ export default function RandomTab({ films, toggle }) {
   // ultimo titolo segnato come visto da qui, per poter annullare
   const [justWatched, setJustWatched] = useState(null);
   const intervalRef = useRef(null);
+  // titoli estraibili aggiornati: l'animazione dura ~1,7s e nel frattempo la lista
+  // o i filtri possono cambiare (es. un titolo segnato come visto in un'altra scheda)
+  const poolRef = useRef([]);
 
   // pulizia dell'interval se il componente viene smontato durante il "roll"
   useEffect(() => () => clearInterval(intervalRef.current), []);
@@ -34,6 +37,8 @@ export default function RandomTab({ films, toggle }) {
 
   const pool = activeGenre ? candidates.filter(f => hasGenre(f, activeGenre)) : candidates;
 
+  useEffect(() => { poolRef.current = pool; });
+
   // contano solo gli ignorati ancora in lista e da vedere
   const ignoredCount = films.filter(f => !f.watched && ignored.includes(f.id)).length;
 
@@ -48,12 +53,18 @@ export default function RandomTab({ films, toggle }) {
     setJustWatched(null);
     setRolling(true);
     let count = 0;
+    // pesca sempre dalla lista attuale, non da quella del momento del click;
+    // se nel frattempo non resta nessun titolo, non esce niente
+    const draw = () => {
+      const current = poolRef.current;
+      return current.length ? current[Math.floor(Math.random() * current.length)] : null;
+    };
     intervalRef.current = setInterval(() => {
-      setPick(pool[Math.floor(Math.random() * pool.length)]);
+      setPick(draw());
       if (++count > 20) {
         clearInterval(intervalRef.current);
         setRolling(false);
-        setPick(pool[Math.floor(Math.random() * pool.length)]);
+        setPick(draw());
       }
     }, 80);
   };
@@ -108,9 +119,9 @@ export default function RandomTab({ films, toggle }) {
       {ignoredCount > 0 && (
         <div style={{ marginBottom: 16, fontSize: 13, color: 'var(--muted)' }}>
           {t.random.ignored(ignoredCount)}{' '}
-          <span onClick={reset} style={{ color: 'var(--accent)', cursor: 'pointer' }}>
+          <button type="button" className="link" onClick={reset}>
             {t.random.reset}
-          </span>
+          </button>
         </div>
       )}
 
@@ -140,11 +151,9 @@ export default function RandomTab({ films, toggle }) {
         ) : justWatched ? (
           <p style={{ color: 'var(--muted)' }}>
             ✅ <strong style={{ color: 'var(--text)' }}>{justWatched.title}</strong> {t.random.markedWatched}{' '}
-            <span role="button" tabIndex={0} onClick={undoWatched}
-              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') undoWatched(); }}
-              style={{ color: 'var(--accent)', cursor: 'pointer' }}>
+            <button type="button" className="link" onClick={undoWatched}>
               {t.random.undo}
-            </span>
+            </button>
           </p>
         ) : (
           <p style={{ color: 'var(--muted)' }}>
@@ -188,9 +197,9 @@ export default function RandomTab({ films, toggle }) {
       {pick && !rolling && pool.length > 1 && (
         <p style={{ color: 'var(--muted)', marginTop: 16, fontSize: 13 }}>
           {t.random.notConvinced}{' '}
-          <span onClick={spin} style={{ color: 'var(--accent)', cursor: 'pointer' }}>
+          <button type="button" className="link" onClick={spin}>
             {t.random.retry}
-          </span>
+          </button>
         </p>
       )}
 
