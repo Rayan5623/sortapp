@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 // La lista vive solo nel browser dell'utente: nessun dato viene salvato sul server.
 export const STORAGE_KEY = 'sortapp.films';
@@ -75,6 +75,14 @@ export function useFilms() {
     migrateLegacyStorage();
     return load();
   });
+  // Copia sempre aggiornata della lista: le modifiche partono da qui e non da `films`,
+  // che fino al prossimo render può essere vecchio (due aggiunte di fila
+  // altrimenti calcolerebbero gli stessi id e la seconda cancellerebbe la prima).
+  const filmsRef = useRef(films);
+  const commit = (next) => {
+    filmsRef.current = next;
+    setFilms(next);
+  };
 
   useEffect(() => {
     try {
@@ -92,7 +100,11 @@ export function useFilms() {
   useEffect(() => {
     const onStorage = (e) => {
       if (e.storageArea !== localStorage) return;
-      if (e.key === STORAGE_KEY || e.key === null) setFilms(load());
+      if (e.key === STORAGE_KEY || e.key === null) {
+        const next = load();
+        filmsRef.current = next;
+        setFilms(next);
+      }
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
@@ -100,17 +112,18 @@ export function useFilms() {
 
   // Restituisce quanti titoli sono stati effettivamente aggiunti.
   const addMany = (items) => {
-    const added = newFilms(films, items);
-    if (added.length) setFilms([...films, ...added]);
+    const current = filmsRef.current;
+    const added = newFilms(current, items);
+    if (added.length) commit([...current, ...added]);
     return added.length;
   };
 
   const add = (item) => addMany([item]) === 1;
 
   const toggle = (id) =>
-    setFilms(prev => prev.map(f => (f.id === id ? { ...f, watched: !f.watched } : f)));
+    commit(filmsRef.current.map(f => (f.id === id ? { ...f, watched: !f.watched } : f)));
 
-  const remove = (id) => setFilms(prev => prev.filter(f => f.id !== id));
+  const remove = (id) => commit(filmsRef.current.filter(f => f.id !== id));
 
   return { films, add, addMany, toggle, remove };
 }
