@@ -42,26 +42,27 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('RandomTab: Visto!', () => {
+describe('RandomTab: Scelgo questo', () => {
   it('segna il titolo estratto come visto e permette di annullare', () => {
     render(<Harness initial={[FILMS[0]]} />);
     spin();
-    fireEvent.click(screen.getByText('✅ Visto!'));
+    fireEvent.click(screen.getByText('✅ Scelgo questo'));
 
     expect(screen.getByTestId('watched').dataset.ids).toBe('1');
-    expect(screen.getByText(/segnato come visto/)).toBeTruthy();
+    // una sola spunta, alla fine: niente "✅" davanti al titolo
+    expect(screen.getByText('Dune').parentElement.textContent).toBe('Dune segnato come visto ✅ Annulla');
 
     fireEvent.click(screen.getByRole('button', { name: 'Annulla' }));
     expect(screen.getByTestId('watched').dataset.ids).toBe('');
     // il titolo torna come scelta corrente
-    expect(screen.getByText('✅ Visto!')).toBeTruthy();
+    expect(screen.getByText('✅ Scelgo questo')).toBeTruthy();
   });
 
   it('il titolo visto non viene più estratto', () => {
     render(<Harness />);
     spin();
     const first = picked();
-    fireEvent.click(screen.getByText('✅ Visto!'));
+    fireEvent.click(screen.getByText('✅ Scelgo questo'));
     for (let i = 0; i < 5; i++) {
       spin();
       expect(picked().id).not.toBe(first.id);
@@ -113,7 +114,7 @@ describe('RandomTab: filtro per genere', () => {
     fireEvent.change(genreSelect(), { target: { value: 'commedia' } });
     spin();
     expect(pickedFrom(GENRE_FILMS).id).toBe(4);
-    fireEvent.click(screen.getByText('✅ Visto!'));
+    fireEvent.click(screen.getByText('✅ Scelgo questo'));
     expect(genreSelect().value).toBe('');
     expect(options()).not.toContain('Commedia (1)');
     // si pesca di nuovo tra tutti i generi, non da un genere ormai vuoto
@@ -198,7 +199,7 @@ describe('RandomTab: estrazione', () => {
     expect(screen.getByRole('button', { name: 'reimposta' }).tagName).toBe('BUTTON');
     rerender(renderTab(films));
     spin();
-    fireEvent.click(screen.getByText('✅ Visto!'));
+    fireEvent.click(screen.getByText('✅ Scelgo questo'));
     expect(screen.getByRole('button', { name: 'Annulla' }).tagName).toBe('BUTTON');
   });
 });

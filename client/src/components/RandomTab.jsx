@@ -150,7 +150,7 @@ export default function RandomTab({ films, toggle }) {
           </>
         ) : justWatched ? (
           <p style={{ color: 'var(--muted)' }}>
-            ✅ <strong style={{ color: 'var(--text)' }}>{justWatched.title}</strong> {t.random.markedWatched}{' '}
+            <strong style={{ color: 'var(--text)' }}>{justWatched.title}</strong> {t.random.markedWatched}{' '}
             <button type="button" className="link" onClick={undoWatched}>
               {t.random.undo}
             </button>
