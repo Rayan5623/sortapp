@@ -92,6 +92,19 @@ describe('useFilms', () => {
     expect(result.current.films).toHaveLength(1);
   });
 
+  it('due aggiunte nello stesso aggiornamento non si sovrascrivono e hanno id diversi', () => {
+    const { result } = renderHook(() => useFilms());
+    let counts;
+    act(() => {
+      counts = [
+        result.current.addMany([{ title: 'Dune' }]),
+        result.current.addMany([{ title: 'Alien' }, { title: 'dune' }]),
+      ];
+    });
+    expect(counts).toEqual([1, 1]);
+    expect(result.current.films.map(f => [f.id, f.title])).toEqual([[1, 'Dune'], [2, 'Alien']]);
+  });
+
   it('si aggiorna quando un\'altra scheda modifica la lista', () => {
     const { result } = renderHook(() => useFilms());
     act(() => { result.current.add({ title: 'Locale' }); });

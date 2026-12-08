@@ -104,7 +104,9 @@ export function createApp({ client, dailyLimit = 5, clientUrl = 'http://localhos
     legacyHeaders: false,
   });
 
-  const allowedOrigins = [clientUrl];
+  // il browser manda l'origine senza slash finale: se CLIENT_URL ne ha uno,
+  // il confronto esatto fallirebbe e tutte le richieste del client verrebbero rifiutate
+  const allowedOrigins = [clientUrl.replace(/\/+$/, '')];
 
   app.use(helmet());
   app.use(compression());

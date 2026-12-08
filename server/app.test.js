@@ -71,6 +71,12 @@ describe('rotte di base', () => {
     const other = await fetch(`${baseUrl}/api/health`, { headers: { Origin: 'https://evil.example' } });
     assert.equal(other.headers.get('access-control-allow-origin'), null);
   });
+
+  test('CORS: accetta il client anche se CLIENT_URL finisce con /', async () => {
+    await start({ client: fakeClient(), clientUrl: 'https://sortapp.example/' });
+    const res = await fetch(`${baseUrl}/api/health`, { headers: { Origin: 'https://sortapp.example' } });
+    assert.equal(res.headers.get('access-control-allow-origin'), 'https://sortapp.example');
+  });
 });
 
 describe('POST /api/extract: validazione del file', () => {
